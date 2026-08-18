@@ -2,6 +2,17 @@
 
 ## Global flags
 
+Global flags are placed immediately after `3va`, before the subcommand. Both `3va --flag cmd` and `3va cmd --flag` are accepted.
+
+### `--verbose` / `-v`
+
+Show runtime status messages (hidden by default when running scripts).
+
+```bash
+3va run app.ts          # only script output — no runtime noise
+3va -v run app.ts       # also shows: Running …, initialized, Execution finished
+```
+
 ### `--accessible`
 
 Enable accessible / screen reader / Braille mode. Must come immediately after `3va`, before the subcommand.
@@ -18,6 +29,20 @@ Enable accessible / screen reader / Braille mode. Must come immediately after `3
 
 ---
 
+## Command aliases
+
+| Full | Short |
+|------|-------|
+| `3va run` | `3va r` |
+| `3va install` | `3va i`, `3va add` |
+| `3va test` | `3va t`, `3va spec` |
+| `3va dev` | `3va d` |
+| `3va bundle` | `3va b` |
+| `3va workspace` | `3va ws` |
+| `3va sandbox` | `3va sh`, `3va shell` |
+
+---
+
 ## `3va run <file>`
 
 Run a JavaScript or TypeScript file inside a sandboxed environment.
@@ -27,25 +52,26 @@ Run a JavaScript or TypeScript file inside a sandboxed environment.
 3va run app.ts --allow-net=api.example.com --allow-read=/data --allow-env=HOME
 ```
 
-| Flag | Description |
-|------|-------------|
-| `--allow-read[=<path>]` | Grant read access (optionally scoped to a path) |
-| `--allow-write[=<path>]` | Grant write access (optionally scoped to a path) |
-| `--allow-net[=<host>]` | Grant network access (optionally scoped to a host) |
-| `--allow-env[=<var>]` | Grant environment variable access (optionally scoped) |
-| `--allow-child-process` | Allow spawning child processes |
-| `--allow-ffi[=<path>]` | Allow loading native `.node` addons (NAPI) |
-| `--inspect[=<host:port>]` | Enable Chrome DevTools Protocol debugger (default: `127.0.0.1:9229`) |
-| `--interactive` | Start an interactive session after running the file |
-| `--prof` | Enable CPU sampling profiler |
-| `--prof-out=<path>` | Output path for the CPU profile (default: `profile.cpuprofile`) |
-| `--prof-interval=<ms>` | Sampling interval in milliseconds (default: `10`) |
-| `--flamegraph=<path>` | Also emit an Inferno-style SVG flamegraph |
+| Flag | Short | Description |
+|------|-------|-------------|
+| `--allow-read[=<path>]` | | Grant read access (optionally scoped to a path) |
+| `--allow-write[=<path>]` | | Grant write access (optionally scoped to a path) |
+| `--allow-net[=<host>]` | | Grant network access (optionally scoped to a host) |
+| `--allow-env[=<var>]` | | Grant environment variable access (optionally scoped) |
+| `--allow-child-process` | | Allow spawning child processes |
+| `--allow-ffi[=<path>]` | | Allow loading native `.node` addons (NAPI) |
+| `--inspect[=<host:port>]` | `-I` | Enable Chrome DevTools Protocol debugger (default: `127.0.0.1:9229`) |
+| `--audit-log=<path>` | | Write a JSON audit log of permission checks after execution |
+| `--audit-level=<level>` | | `deny` (default): log only denied checks; `all`: log every check |
+| `--prof` | | Enable CPU sampling profiler |
+| `--prof-out=<path>` | | Output path for the CPU profile (default: `profile.cpuprofile`) |
+| `--prof-interval=<ms>` | | Sampling interval in milliseconds (default: `10`) |
+| `--flamegraph=<path>` | | Also emit an Inferno-style SVG flamegraph |
 
 ### Debugging with `--inspect`
 
 ```bash
-3va run app.ts --inspect
+3va run app.ts --inspect          # or: 3va run app.ts -I
 3va run app.ts --inspect=0.0.0.0:9230
 ```
 
@@ -106,13 +132,23 @@ Analyze a `.cpuprofile` file and print a top-N function breakdown.
 
 Post-install scripts are **never** executed.
 
-### `3va reinstall`
+### `3va reinstall <package>[@version]`
 
-Reinstall all packages listed in the lockfile.
+Force-reinstall a single package, even if already installed.
 
-### `3va update`
+```bash
+3va reinstall axios --allow-net=registry.npmjs.org
+3va reinstall axios@1.6.0 --allow-net=registry.npmjs.org
+```
 
-Update installed packages to their latest compatible versions.
+### `3va update [packages...]`
+
+Update installed packages (all, or the ones listed) to their latest versions, preserving each package's original registry.
+
+```bash
+3va update --allow-net=registry.npmjs.org,jsr.io
+3va update axios --allow-net=registry.npmjs.org
+```
 
 ---
 
@@ -168,8 +204,8 @@ Audit installed packages in three phases:
 
 | Flag | Description |
 |------|-------------|
-| `--secrets` | Enable secrets detection |
-| `--deny` | Exit non-zero on CRITICAL or HIGH findings |
+| `--secrets` | Enable secrets detection (scans the current project's source files) |
+| `--deny` | Exit non-zero on CRITICAL or HIGH OSV vulnerabilities (secrets fail only on Critical) |
 | `--update-cache` | Bypass the 24-hour OSV cache |
 | `--json` | Machine-readable JSON output |
 
@@ -186,11 +222,13 @@ Start an interactive JavaScript REPL with a sandboxed environment.
 | REPL command | Description |
 |--------------|-------------|
 | `.help` | Show available commands |
-| `.exit` | Exit the REPL |
-| `.clear` | Clear the input buffer |
-| `.allow-read <path>` | Grant read permission |
-| `.allow-net <host>` | Grant network permission |
 | `.permissions` | List currently granted permissions |
+| `.allow-read=PATH` | Grant read permission |
+| `.allow-write=PATH` | Grant write permission |
+| `.allow-net=HOST` | Grant network permission |
+| `.allow-env` | Grant environment variable access |
+| `.clear` | Reset the JS context |
+| `exit` / `quit` / `^D` | Exit the REPL (no leading dot) |
 
 ---
 
@@ -211,6 +249,7 @@ Automatically detects Astro, Next.js, Nuxt, SvelteKit, Remix, Gatsby, SolidStart
 | `--host <H>` | Host address to bind |
 | `--open` | Open the browser on start |
 | `--public-dir <D>` | Static files directory (default: `public`) |
+| `--no-csp` | Disable the Content-Security-Policy header |
 
 ---
 
