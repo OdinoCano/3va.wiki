@@ -152,6 +152,36 @@ Update installed packages (all, or the ones listed) to their latest versions, pr
 
 ---
 
+## `3va create <template> [project-name]`
+
+Scaffold a new project from a template.
+
+```bash
+3va create minimal my-app
+3va create express api-service
+3va create react frontend
+```
+
+Templates: `minimal`, `express`, `react`, `static`, `worker`, `node-module`
+
+---
+
+## `3va workspace`
+
+Manage a multi-package workspace. Executes commands across multiple packages in topological order.
+
+```bash
+3va workspace run test       # run tests in all packages
+3va workspace run lint       # run linter in all packages
+3va workspace status         # show status of all packages
+```
+
+| Flag | Description |
+|------|-------------|
+| `--concurrency <N>` | Number of packages to process concurrently (default: number of CPU cores) |
+
+---
+
 ## `3va bundle <input>`
 
 Bundle a JS/TS application into a single output file.
@@ -183,7 +213,48 @@ Run tests using the built-in Jest-compatible test runner.
 3va test --update-snapshots
 ```
 
-Supports `describe`, `test`, `expect`, all common matchers, and snapshots.
+### Test API
+
+```javascript
+describe("suite name", () => {
+  beforeAll(() => { /* runs once before all tests in this block */ });
+  afterAll(() => { /* runs once after all tests in this block */ });
+  beforeEach(() => { /* runs before each test */ });
+  afterEach(() => { /* runs after each test */ });
+
+  test("test name", () => {
+    expect(1 + 1).toBe(2);
+  });
+
+  it("alternative test name", () => {
+    expect("hello").toHaveLength(5);
+  });
+});
+```
+
+### Matchers
+
+| Matcher | Description |
+|---------|-------------|
+| `.toBe(expected)` | Strict equality (`===`) |
+| `.toEqual(expected)` | Deep equality (JSON serialization) |
+| `.toBeNull()` / `.toBeUndefined()` / `.toBeDefined()` | Null checks |
+| `.toBeTruthy()` / `.toBeFalsy()` | Boolean coercion |
+| `.toBeGreaterThan(n)` / `.toBeLessThan(n)` | Numeric comparison |
+| `.toContain(item)` | Array/string contains |
+| `.toHaveLength(n)` | Collection length |
+| `.toMatch(pattern)` | Regex match |
+| `.toThrow()` / `.toThrow(msg)` | Exception thrown |
+| `.toMatchSnapshot(hint?)` | Snapshot comparison |
+| `.toMatchInlineSnapshot(expected?)` | Inline snapshot |
+
+### File discovery
+
+Files matching: `*.test.js`, `*.test.ts`, `*.spec.js`, `*.spec.ts`
+
+### Snapshot files
+
+Snapshots are saved to `__snapshots__/<test-file-name>.snap.json` alongside the test file.
 
 ---
 
