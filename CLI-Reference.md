@@ -43,6 +43,20 @@ Enable accessible / screen reader / Braille mode. Must come immediately after `3
 
 ---
 
+## `3va <name>` — `package.json` scripts fallback
+
+Whenever `<name>` is not one of 3va's own subcommands, `3va <name>` runs `package.json.scripts.<name>` via the project's actual package manager (`pnpm`/`yarn`/`bun`/`npm`, detected by lockfile) — the same convention `npm run <name>` / `pnpm <name>` follow:
+
+```bash
+3va build   # not a 3va subcommand → runs `pnpm run build` (or npm/yarn/bun)
+```
+
+Built-in subcommands always win: `3va dev` / `3va test` / etc. run 3va's own implementation, never a same-named script.
+
+**This is not sandboxed** — the delegated script is a real external process (the actual package manager, running arbitrary shell), completely outside the permissions system's capability model. Consistent with `3va install` never running postinstall scripts, running it requires explicit consent: a `[y/N]` prompt in a TTY, `--yes` to skip it, `"3va": { "no-prompt": true }` in `package.json` to skip it permanently, or a hard deny with no prompt at all outside a TTY (CI, pipes).
+
+---
+
 ## `3va run <file>`
 
 Run a JavaScript or TypeScript file inside a sandboxed environment.
@@ -60,6 +74,7 @@ Run a JavaScript or TypeScript file inside a sandboxed environment.
 | `--allow-env[=<var>]` | | Grant environment variable access (optionally scoped) |
 | `--allow-child-process` | | Allow spawning child processes |
 | `--allow-ffi[=<path>]` | | Allow loading native `.node` addons (NAPI) |
+| `--no-prompt` | | Deny silently instead of prompting on first access (same as `"3va": { "no-prompt": true }`) |
 | `--inspect[=<host:port>]` | `-I` | Enable Chrome DevTools Protocol debugger (default: `127.0.0.1:9229`) |
 | `--audit-log=<path>` | | Write a JSON audit log of permission checks after execution |
 | `--audit-level=<level>` | | `deny` (default): log only denied checks; `all`: log every check |
@@ -67,6 +82,8 @@ Run a JavaScript or TypeScript file inside a sandboxed environment.
 | `--prof-out=<path>` | | Output path for the CPU profile (default: `profile.cpuprofile`) |
 | `--prof-interval=<ms>` | | Sampling interval in milliseconds (default: `10`) |
 | `--flamegraph=<path>` | | Also emit an Inferno-style SVG flamegraph |
+
+Permission grants can also come from the `"3va"` key of the nearest `package.json` — CLI flags merge on top and never revoke them. See [[Permissions]].
 
 ### Debugging with `--inspect`
 
@@ -92,7 +109,20 @@ Use `console.profile` / `console.profileEnd` to annotate regions in your script.
 const { connId, pqSharedSecret } = await __pqTlsConnect('example.com', 443);
 ```
 
-`__pqTlsConnect` is a global injected by the runtime. Requires `--allow-net=<host>`. Returns a hybrid shared secret derived via ML-KEM-768.
+`__pqTlsConnect` is a global injected by the runtime. Requires `--allow-net=<host>`. Returns a hybrid shared secret derived via ML-KEM-768. See [[Roadmap]] for scope (client-only, `tls.pqConnect()`).
+
+---
+
+## `3va permissions <sub>`
+
+Derive the minimum permission set for a script.
+
+```bash
+3va permissions suggest          # static analysis of source files → suggested flags
+3va permissions learn app.ts     # run with all permissions, report which were used
+```
+
+Neither writes into `package.json` yet — manual editing is required today.
 
 ---
 
@@ -130,7 +160,13 @@ Analyze a `.cpuprofile` file and print a top-N function breakdown.
 | Yarn | `registry.yarnpkg.com` |
 | JSR | `jsr.io` |
 
-Post-install scripts are **never** executed.
+Lifecycle scripts (`preinstall`/`install`/`postinstall`) are **blocked by default**. Opt out per-invocation with `3VA_ALLOW_SCRIPTS=1`:
+
+```bash
+3VA_ALLOW_SCRIPTS=1 3va install express --allow-net=registry.npmjs.org
+```
+
+Supply-chain checks at install time: tarball SHA-256/512 integrity, dependency-confusion protection (`.npmrc`-pinned scopes never fall back to public), typosquatting detection (edit-distance against a popular-packages list), and a per-tarball malware scan that aborts the install on high-severity findings. With `--require-provenance`, npm provenance attestations (Sigstore DSSE + in-toto subject) must be present. See [[Package Manager]].
 
 ### `3va reinstall <package>[@version]`
 
@@ -188,16 +224,19 @@ Bundle a JS/TS application into a single output file.
 
 ```bash
 3va bundle src/index.ts
-3va bundle src/index.ts -o dist/bundle.js --minify --source-map
-3va bundle src/index.ts --split
+3va bundle src/index.ts -o dist/bundle.js --minify
 ```
 
-| Flag | Description |
-|------|-------------|
-| `-o <path>` | Output file path |
-| `--split` | Enable code splitting |
-| `--minify` | Minify output |
-| `--source-map` | Emit a source map |
+| Flag | Status | Description |
+|------|--------|-------------|
+| `-o <path>` | ✓ | Output file path (output dir is created automatically) |
+| `--minify` | ✓ | Minify output |
+| `--source-map` | ✗ not implemented | Reserved — see [[Roadmap]] |
+| `--split` | ✗ not implemented | Reserved — see [[Roadmap]] |
+
+Walks the real import graph from the entry — project files, `node_modules` (ESM and CommonJS), `.json`, and `.css` — and inlines everything into one self-contained file, runnable standalone via `3va run dist/bundle.js` or in a browser `<script>` tag. `.css` imports inject a `<style>` tag when a DOM is present and no-op otherwise; asset imports (images, fonts) embed the original path as a string — there's no production asset pipeline yet.
+
+Tree shaking is not yet applied to the multi-file graph. For automatic rebuilds on change, use `3va dev`.
 
 ---
 
@@ -238,15 +277,19 @@ describe("suite name", () => {
 |---------|-------------|
 | `.toBe(expected)` | Strict equality (`===`) |
 | `.toEqual(expected)` | Deep equality (JSON serialization) |
+| `.toStrictEqual(expected)` | Strict deep equality |
 | `.toBeNull()` / `.toBeUndefined()` / `.toBeDefined()` | Null checks |
 | `.toBeTruthy()` / `.toBeFalsy()` | Boolean coercion |
-| `.toBeGreaterThan(n)` / `.toBeLessThan(n)` | Numeric comparison |
+| `.toBeGreaterThan(n)` / `.toBeGreaterThanOrEqual(n)` | Numeric comparison |
+| `.toBeLessThan(n)` / `.toBeLessThanOrEqual(n)` | Numeric comparison |
 | `.toContain(item)` | Array/string contains |
 | `.toHaveLength(n)` | Collection length |
 | `.toMatch(pattern)` | Regex match |
 | `.toThrow()` / `.toThrow(msg)` | Exception thrown |
 | `.toMatchSnapshot(hint?)` | Snapshot comparison |
 | `.toMatchInlineSnapshot(expected?)` | Inline snapshot |
+
+**Not implemented:** mocks/spies (`jest.fn()`, `toHaveBeenCalled(With)`), `toBeCloseTo`, `toMatchObject`, `toHaveProperty`, `toBeInstanceOf`, `toBeNaN`, `toContainEqual`, and `resolves`/`rejects`. If your test suite depends on mocking, it isn't portable to `3va test` yet. See [[Dev Tooling]].
 
 ### File discovery
 
@@ -262,9 +305,9 @@ Snapshots are saved to `__snapshots__/<test-file-name>.snap.json` alongside the 
 
 Audit installed packages in three phases:
 
-1. **Malware scan** — static analysis of `node_modules`
+1. **Malware scan** — static analysis of `node_modules` for known malicious patterns
 2. **OSV CVE scan** — queries [api.osv.dev](https://api.osv.dev/v1/querybatch) (24-hour local cache)
-3. **Secrets detection** — scans for leaked credentials (opt-in)
+3. **Secrets detection** — scans for leaked credentials (opt-in via `--secrets`)
 
 ```bash
 3va audit
@@ -279,6 +322,8 @@ Audit installed packages in three phases:
 | `--deny` | Exit non-zero on CRITICAL or HIGH OSV vulnerabilities (secrets fail only on Critical) |
 | `--update-cache` | Bypass the 24-hour OSV cache |
 | `--json` | Machine-readable JSON output |
+
+A lighter **automatic** malware scan already gates every downloaded tarball during `3va install`. The full `3va audit` command does not run automatically — run it yourself after adding new dependencies. See [[Package Manager]] and [[Roadmap]].
 
 ---
 
@@ -307,7 +352,7 @@ Start an interactive JavaScript REPL with a sandboxed environment.
 
 Start a development server with hot module replacement (HMR).
 
-Automatically detects Astro, Next.js, Nuxt, SvelteKit, Remix, Gatsby, SolidStart, and Qwik.
+Automatically detects the project framework (Next.js, Astro, Nuxt, SvelteKit, Remix, Gatsby, SolidStart, Qwik, RedwoodJS) and delegates to its native dev server. For custom/unrecognized setups, runs a built-in dev server with on-demand ESM serving (Vite-style) and full-page HMR.
 
 ```bash
 3va dev
@@ -322,31 +367,44 @@ Automatically detects Astro, Next.js, Nuxt, SvelteKit, Remix, Gatsby, SolidStart
 | `--public-dir <D>` | Static files directory (default: `public`) |
 | `--no-csp` | Disable the Content-Security-Policy header |
 
+HMR is **full-page reload** via Server-Sent Events (`/__hmr`), not granular per-module hot replacement. Two Ctrl+C within the 30s drain window force an immediate shutdown. See [[Dev Tooling]] and [[Roadmap]].
+
 ---
 
 ## Process Manager
 
 | Command | Description |
 |---------|-------------|
-| `3va start <file>` | Start a managed background daemon |
-| `3va stop <name>` | Stop a managed process (SIGTERM → SIGKILL after 1.5s) |
+| `3va start <file> --name <n>` | Start a managed background daemon (pass app args after `--`) |
+| `3va stop <name>` | Stop a managed process (SIGTERM, then SIGKILL if still alive after 30s) |
 | `3va restart <name>` | Restart a managed process |
 | `3va status [name]` | Show status of one or all processes |
 | `3va logs <name>` | Show logs (`--lines <N>`, default: 50) |
-| `3va delete <name>` | Stop and permanently remove a process |
+| `3va delete <name>` | Stop and permanently remove a process and its logs |
+
+| `3va start` flag | Description |
+|------|-------------|
+| `--name <n>` | Process name (required for management commands) |
+| `--` | Everything after this is passed to the script |
+| `--no-autorestart` | Never respawn on crash |
+| `--max-restarts <N>` | Consecutive crashes before giving up (default: 15) |
 
 ```bash
-3va start app.js --name my-api
+3va start server.js --name api
+3va start server.js --name worker -- --port 4000
+3va start server.js --name one-shot --no-autorestart
 3va status
-3va logs my-api --lines 200
-3va stop my-api
+3va logs api --lines 200
+3va stop api
 ```
+
+`3va stop` sends `SIGTERM`, then polls every 200ms, then sends `SIGKILL` if the process is still alive after 30s. It always stops the process for good — it never triggers a respawn. Metadata and logs live in `~/.3va/processes/`. See [[Process Manager]] for restart/backoff semantics.
 
 ---
 
 ## `3va doctor`
 
-Run a system health check to verify the runtime environment.
+Run a system health check to verify the runtime environment and print the resolved version.
 
 ```bash
 3va doctor

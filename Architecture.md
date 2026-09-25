@@ -15,6 +15,8 @@
 | `vvva_test` | Test runner, matchers, snapshot engine, and coverage reporting |
 | `vvva_crypto` | Cryptographic utilities (post-quantum preparation) |
 | `vvva_wasm` | WebAssembly/WASI runtime via `wasmtime` |
+| `vvva_firewall` | HTTP accept-loop firewall: rate/connection limits, Slowloris/RUDY deadlines, adaptive auto-block |
+| `vvva_config` | `3va.config.ts` schema and resolution |
 
 ## JavaScript engine
 
@@ -34,7 +36,7 @@ Built with post-quantum primitives:
 - **HKDF** — Key derivation
 - **Lamport signatures** — One-time signatures
 
-The `__pqTlsConnect` global in the JS runtime establishes a classical TLS connection with an additional ML-KEM-768 key exchange on top, producing a hybrid shared secret.
+The `__pqTlsConnect` global in the JS runtime establishes a classical TLS connection with an additional ML-KEM-768 key exchange on top, producing a hybrid shared secret. See [[Roadmap]] for the current scope (client-only).
 
 ## Bundler (`vvva_bundler`)
 
@@ -42,6 +44,8 @@ The `__pqTlsConnect` global in the JS runtime establishes a classical TLS connec
 - Tree shaking (dead code elimination)
 - Code splitting
 - Minification and source map generation
+
+Note: `--source-map` and `--split` are only reachable via the legacy single-file library API, not the `3va bundle` CLI path. See [[Dev Tooling]] and [[Roadmap]].
 
 ## Permission engine (`vvva_permissions`)
 
@@ -51,14 +55,22 @@ All permission checks go through a single crate. The engine:
 - Enforces scope restrictions (path prefix matching, host matching)
 - Is consulted by every builtin before performing a sensitive operation
 
+The sub-module `vvva_permissions::scope` additionally tracks a per-thread execution scope so `package.json` `"3va"` grants apply only while a named package's own code is on the call stack — see [[Permissions]].
+
+## Firewall (`vvva_firewall`)
+
+Operates in the connection-accept loop, before any byte reaches JavaScript, so the runtime never processes a request that exceeds a safety limit. See [[HTTP Performance]].
+
 ## Workspace layout
 
 ```
 crates/
   cli/          # CLI entrypoint
+  config/       # 3va.config.ts schema and resolution
   core/         # Async event loop
+  firewall/     # HTTP accept-loop firewall
   js/           # JS engine + builtins
-  permissions/  # Permission engine
+  permissions/  # Permission engine + per-package scope
   bundler/      # Bundler
   crypto/       # Cryptography
   pm/           # Package manager
