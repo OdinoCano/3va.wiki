@@ -66,7 +66,7 @@ The token bucket consumes against the effective rate, so a high-baseline IP gets
 
 `trustedProxies` (empty by default) lists proxy IPs/CIDRs allowed to supply a client IP via `X-Forwarded-For`. Connection tracking is per-source-IP — behind an untrusted or unconfigured reverse proxy that collapses many clients onto one IP, the proxy's own IP is what gets limited.
 
-> **TLS termination:** 3va does not terminate TLS for HTTPS servers — put a reverse proxy in front. See [[FAQ]].
+> **TLS termination:** since 2.12, `https.createServer({ key, cert })` terminates TLS itself, with the same firewall limits as HTTP. No SNI or client-certificate support yet — put a reverse proxy in front if you need them. See [[FAQ]].
 
 ---
 

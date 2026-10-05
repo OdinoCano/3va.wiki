@@ -22,7 +22,7 @@ Not currently on `main` — Android arm64 builds broke in v2.2.0 when the runtim
 
 ### Does 3va terminate TLS for HTTPS servers?
 
-No. `https.createServer()` does not terminate TLS at all — put a reverse proxy in front for TLS termination. Post-quantum TLS (`tls.pqConnect()`) is a client-only feature for outbound connections; see [[Roadmap]].
+Yes, since 2.12. `https.createServer({ key, cert })` is a real TLS listener (TLS 1.2 and 1.3 with the runtime's crypto provider, the FIPS module in a `fips` build) and offers the hybrid post-quantum key exchange `X25519MLKEM768` to clients that support it. Every firewall limit applies as for plain HTTP. `key` and `cert` must be PEM; `pfx`, `passphrase`, `requestCert`, `ca`, `SNICallback` and `crl` throw instead of being ignored. Before 2.12 it served cleartext and ignored the key and certificate. A reverse proxy is still a sensible choice for certificate rotation and SNI. `tls.pqConnect()` is the separate client-side API for outbound connections; see [[Roadmap]].
 
 ### Can I use my existing Jest test suite?
 

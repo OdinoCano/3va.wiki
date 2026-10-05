@@ -55,7 +55,7 @@ Full-page reload only, not granular per-module hot replacement. See [[Dev Toolin
 
 ## Post-quantum TLS
 
-Real in-handshake hybrid PQ-TLS (RFC 10024) covers one client code path, `tls.pqConnect()`. There is no PQ-TLS server (3va has no TLS server termination at all), and `wss://`/gRPC TLS remain classical. See [[FAQ]].
+Real in-handshake hybrid PQ-TLS (RFC 10024) covers one client code path, `tls.pqConnect()`. `https.createServer()` terminates TLS since 2.12 and offers the hybrid `X25519MLKEM768` key exchange to clients that support it; `wss://`/gRPC TLS remain classical. See [[FAQ]].
 
 ---
 

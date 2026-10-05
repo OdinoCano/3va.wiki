@@ -47,7 +47,11 @@ The `vvva_crypto` crate uses NIST-standardized post-quantum primitives:
 
 The `__pqTlsConnect` runtime global establishes hybrid classical + post-quantum TLS connections (client-only — see [[Roadmap]] for scope).
 
-### 4. HTTP-layer protection
+### 4. Host-key verification (SSH)
+
+`ssh2.Client.connect()` verifies the server key and fails closed (`EHOSTUNVERIFY`). A connection needs `hostFingerprint` (a `SHA256:…` fingerprint), `knownHosts` (an OpenSSH `known_hosts` file, read through the `--allow-read` permission model) or `hostVerifier` (a callback returning exactly `true` to accept). A connect that passes none of these is trusted only on loopback or under `--allow-insecure`; an explicit option is enforced there too. A `known_hosts` entry whose key changed is refused.
+
+### 5. HTTP-layer protection
 
 A built-in firewall (`vvva_firewall`) operates in the connection-accept loop before any byte reaches JavaScript: per-IP rate and connection limits, Slowloris/RUDY deadlines, adaptive auto-block escalation for repeat offenders, and a request-smuggling guard. See [[HTTP Performance]].
 

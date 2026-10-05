@@ -45,45 +45,19 @@ Two ledgers. The **feature matrix** below is stable, hand-maintained — feature
 
 ## Runtime benchmarks
 
-Snapshot from CI run [`35753909175`](https://github.com/OdinoCano/3va/actions/runs/35753909175) (2026-09-22, 4 vCPU / 15 GiB GitHub-hosted runner). **Re-check the live table on the [docs site](https://docs.3va.dev/comparison) or the latest Benchmark workflow run — this snapshot goes stale.**
+Snapshot from the scheduled CI run [`37314416265`](https://github.com/OdinoCano/3va/actions/runs/37314416265) (2026-10-05, 3va 2.12.0 code, 4 vCPU GitHub-hosted runner). **The live table is the one in the [README](https://github.com/OdinoCano/3va#readme)**, rewritten by CI after every run on `main`; this page is a dated snapshot of it.
 
-### Startup
+| Metric | 3va | Node.js | Bun |
+|---|---|---|---|
+| Startup, hello world | 16.4 ms | 27.3 ms | 4.3 ms |
+| HTTP, 100k requests, c=1000 | 69,658 req/s | 20,821 req/s | 73,508 req/s |
+| Express 5, 100k requests, c=1000 | 20,873 req/s | 6,716 req/s | 20,517 req/s |
+| Express 5 over HTTPS, 100k requests, c=1000 | 21,668 req/s | 6,885 req/s | 15,447 req/s |
+| Memory, idle → under load | 43.8 → 77.1 MB | 49.9 → 88.3 MB | 19.5 → 37.9 MB |
+| Install, warm cache (`is-odd`, already installed) | 5.5 ms | 424.1 ms (npm) | 2.5 ms |
+| test262 conformance | 96.9% (95,461 / 98,562, 0 skipped) | — | — |
 
-| Runtime | `node app.js` | TypeScript entry |
-|---|---|---|
-| 3va | 24.1 ms | 24.9 ms |
-| Node.js | 24.9 ms | 65.7 ms |
-| Bun | 3.9 ms | 3.9 ms |
-
-### HTTP (firewall limits raised for the test)
-
-| Runtime | req/s | p99 | idle RSS | load RSS | peak RSS |
-|---|---|---|---|---|---|
-| 3va | 28,483 | 570.65 ms | 50.9 MB | 115.2 MB | 307.9 MB |
-| Node.js | 21,520 | 56.78 ms | 50.0 MB | 88.5 MB | 88.5 MB |
-| Bun | 81,093 | 29.10 ms | 19.5 MB | 37.8 MB | 38.2 MB |
-
-### Express
-
-| Runtime | req/s | p99 | idle RSS | load RSS |
-|---|---|---|---|---|
-| 3va | 18,381 | 74.94 ms | 70.4 MB | 580 MB |
-| Node.js | 6,890 | 59.32 ms | 68.6 MB | 120.9 MB |
-| Bun | 18,655 | 101.87 ms | 50.2 MB | 92.4 MB |
-
-### Install (`is-odd`, warm cache)
-
-| Runtime | single package | full app tree |
-|---|---|---|
-| 3va | 23.1 ms | 1,719 ms |
-| npm | 407.5 ms | 8,094 ms |
-| Bun | 2.3 ms | 253 ms |
-
-### Test262 conformance
-
-| Runtime | Pass rate |
-|---|---|
-| 3va | 96.9% (95,459 / 98,558, 0 skipped) |
+Single runs on a shared runner: differences of a few percent (3va vs Bun on plain HTTP, for example) are inside the run-to-run noise.
 
 ---
 
@@ -96,14 +70,14 @@ Snapshot from CI run [`35753909175`](https://github.com/OdinoCano/3va/actions/ru
 
 ## Where Bun wins
 
-Startup latency, raw HTTP throughput, and memory footprint, by a wide margin. 3va trades this for security guarantees Bun's allowlist model doesn't provide (see CVE-2026-24910 above) — the trade is deliberate: shaving milliseconds off startup doesn't matter if a single spoofed dependency can exfiltrate your production secrets. A few extra milliseconds of latency is a rounding error next to the cost of a compromised supply chain — incident response, breach disclosure, and the customers who leave.
+Startup latency (4.3 ms vs 3va's 16.4 ms), memory (37.9 vs 77.1 MB under load) and the warm no-op install (2.5 vs 5.5 ms). On plain HTTP Bun is slightly ahead (73.5k vs 69.7k req/s), within noise. 3va trades some of this for security guarantees Bun's allowlist model doesn't provide (see CVE-2026-24910 above) — the trade is deliberate. The startup gap in particular is not understood yet.
 
 ## Where 3va wins
 
 - Permission grants scoped to the dependency that requested them, not the whole process.
 - An install path with no allowlist to spoof in the first place.
-- Startup latency now roughly on par with Node.js instead of 2× slower (a 35ms → ~15–26ms fix landed in 2.5.0 — a stuck event-loop flag was spinning 100k busy iterations on every single run).
-- Express throughput well above Node.js and close to Bun, while enforcing the permission model.
+- Throughput under a framework: Express 5 is level with Bun (20.9k vs 20.5k req/s) and Express 5 over HTTPS is ahead (21.7k vs 15.4k req/s), while enforcing the permission model.
+- Everything measured is well ahead of Node.js, except startup versus Bun.
 
 ---
 
