@@ -20,15 +20,25 @@ Installs, forced reinstall, updates, global dedup storage, and the audit pipelin
 
 ## Post-install scripts are blocked by default
 
-`preinstall`, `install`, and `postinstall` lifecycle scripts are **never executed** by `3va install` unless you explicitly opt out with the `3VA_ALLOW_SCRIPTS=1` environment variable:
+`preinstall`, `install`, and `postinstall` lifecycle scripts are **not executed** by `3va install` unless the project names the package in its own `package.json`:
 
-```bash
-3VA_ALLOW_SCRIPTS=1 3va install express --allow-net=registry.npmjs.org
+```json
+{ "3va": { "onlyBuiltDependencies": ["esbuild"] } }
 ```
 
-Only set this for trusted packages and registries — it re-enables exactly the class of attack (arbitrary code execution at install time) the deny-by-default model exists to close.
+pnpm's `onlyBuiltDependencies` and Bun's `trustedDependencies` are read as well. Being listed is not enough on its own: a script that is a **single JavaScript file** runs **inside 3va's sandbox** with only the permissions that package's `"3va".permissions` scope grants, and a **shell command** (`prebuild-install || node-gyp rebuild`) is refused even for a listed package. `3VA_ALLOW_SCRIPTS=1` no longer enables scripts.
 
-Unlike Bun's `trustedDependencies` allowlist, there is no list to spoof and no bypass to patch — see [[Comparison]] for how that played out in practice (CVE-2026-24910).
+## Trusting a package the scanner rejects
+
+After reviewing a package the malware scan rejected, pin the exact artifact:
+
+```json
+{ "3va": { "trusted": ["oxlint@1.85.0"], "trustedIntegrity": { "oxlint@1.85.0": "sha512-…" } } }
+```
+
+A versioned pin stops applying when the version changes, so an upgrade is scanned again; `trustedIntegrity` also pins the bytes.
+
+The allowlist only matches registry packages: 3va rejects `file:`, `git:`, `github:` and tarball-URL specifiers outright, so a non-registry dependency can't borrow an allowlisted name (the pattern behind Bun's CVE-2026-24910, see [[Comparison]]).
 
 ---
 

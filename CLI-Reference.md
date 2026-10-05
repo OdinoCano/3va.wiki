@@ -70,11 +70,12 @@ Run a JavaScript or TypeScript file inside a sandboxed environment.
 |------|-------|-------------|
 | `--allow-read[=<path>]` | | Grant read access (optionally scoped to a path) |
 | `--allow-write[=<path>]` | | Grant write access (optionally scoped to a path) |
-| `--allow-net[=<host>]` | | Grant network access (optionally scoped to a host) |
+| `--allow-net[=<host>]` | | Grant network access (optionally scoped to a host, or `host:port` for `fetch`) |
 | `--allow-env[=<var>]` | | Grant environment variable access (optionally scoped) |
 | `--allow-child-process` | | Allow spawning child processes |
 | `--allow-ffi[=<path>]` | | Allow loading native `.node` addons (NAPI) |
 | `--no-prompt` | | Deny silently instead of prompting on first access (same as `"3va": { "no-prompt": true }`) |
+| `--trace-denials` | | Print each refused permission as it happens (a summary is always printed on exit) |
 | `--inspect[=<host:port>]` | `-I` | Enable Chrome DevTools Protocol debugger (default: `127.0.0.1:9229`) |
 | `--audit-log=<path>` | | Write a JSON audit log of permission checks after execution |
 | `--audit-level=<level>` | | `deny` (default): log only denied checks; `all`: log every check |
@@ -120,6 +121,7 @@ Derive the minimum permission set for a script.
 ```bash
 3va permissions suggest          # static analysis of source files → suggested flags
 3va permissions learn app.ts     # run with all permissions, report which were used
+3va permissions learn app.ts --write   # …and merge them into package.json
 ```
 
 Neither writes into `package.json` yet — manual editing is required today.
@@ -160,13 +162,34 @@ Analyze a `.cpuprofile` file and print a top-N function breakdown.
 | Yarn | `registry.yarnpkg.com` |
 | JSR | `jsr.io` |
 
-Lifecycle scripts (`preinstall`/`install`/`postinstall`) are **blocked by default**. Opt out per-invocation with `3VA_ALLOW_SCRIPTS=1`:
-
-```bash
-3VA_ALLOW_SCRIPTS=1 3va install express --allow-net=registry.npmjs.org
-```
+Lifecycle scripts (`preinstall`/`install`/`postinstall`) are **blocked by default**. Allow them per package with `"3va": { "onlyBuiltDependencies": [...] }`: single-JS-file scripts then run inside the sandbox, and shell commands are still refused. Trust a scanner-rejected package with `"3va": { "trusted": ["name@version"] }`. See [[Package Manager]].
 
 Supply-chain checks at install time: tarball SHA-256/512 integrity, dependency-confusion protection (`.npmrc`-pinned scopes never fall back to public), typosquatting detection (edit-distance against a popular-packages list), and a per-tarball malware scan that aborts the install on high-severity findings. With `--require-provenance`, npm provenance attestations (Sigstore DSSE + in-toto subject) must be present. See [[Package Manager]].
+
+| Flag | Description |
+|------|-------------|
+| `--no-scan` | Skip the malware/secrets scan for the whole install |
+| `--require-provenance` | Require npm provenance for every newly downloaded package |
+| `--node-linker <isolated\|hoisted>` | Symlinked store layout (default) or flat npm-style `node_modules` |
+
+### `3va migrate`
+
+Convert an existing lockfile (`package-lock.json`, `yarn.lock` v1, `pnpm-lock.yaml`, `bun.lock`) to `3va-lock.json`, keeping every version, URL and integrity hash. Yarn Berry lockfiles and the binary `bun.lockb` are reported as unsupported instead of converted.
+
+```bash
+3va migrate --dry-run   # Would migrate package-lock.json → 3va-lock.json (68 package(s))
+3va migrate
+```
+
+### `3va ci`
+
+Install exactly what `3va-lock.json` records, verifying integrity hashes. A missing lockfile, or one that disagrees with `package.json`, is an error that names the package:
+
+```bash
+3va ci --allow-net=registry.npmjs.org
+# Error: 3va-lock.json does not match package.json:
+#   lodash: package.json asks for 4.17.21, lockfile pins 4.17.20
+```
 
 ### `3va reinstall <package>[@version]`
 
@@ -408,4 +431,11 @@ Run a system health check to verify the runtime environment and print the resolv
 
 ```bash
 3va doctor
+```
+
+`--compat` lists the installed packages that ship install scripts (which 3va never runs unless the package is in `"3va".onlyBuiltDependencies`):
+
+```bash
+3va doctor --compat
+#   core-js@2.6.12  postinstall  (not run)
 ```

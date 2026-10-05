@@ -15,6 +15,7 @@ Runtime, package manager, process manager, test runner, bundler and dev server l
 | Page | Description |
 |------|-------------|
 | [[Installation]] | npm, Cargo, Scoop, Chocolatey, winget, Snap, Nix, or a prebuilt binary |
+| [[Migrate]] | Move an npm, Yarn, pnpm, Bun or Deno project — tested status per framework |
 | [[CLI Reference]] | All commands and flags |
 | [[Examples]] | 13 runnable projects with real output and gotchas |
 
@@ -50,7 +51,7 @@ Runtime, package manager, process manager, test runner, bundler and dev server l
 
 - **Deny by default.** No filesystem, network, env, or child-process access unless explicitly granted. This applies uniformly to application code and to every dependency it pulls in.
 - **Capability-based permissions.** Every sensitive operation requires a flag, scoped to specific hosts, paths, or variables. Grants can also live in `package.json` and are enforced per-dependency, not per-process.
-- **Untrusted dependencies.** Lifecycle scripts (`preinstall`/`install`/`postinstall`) are blocked by default — the only escape hatch is opting out per-invocation with `3VA_ALLOW_SCRIPTS=1`.
+- **Untrusted dependencies.** Lifecycle scripts (`preinstall`/`install`/`postinstall`) are blocked by default. A project can allow them per package (`onlyBuiltDependencies`), and even then only single-JS-file scripts run, inside the sandbox.
 - **Post-quantum ready.** The `vvva_crypto` crate is built with post-quantum primitives (ML-KEM-768, ML-DSA).
 
 ---

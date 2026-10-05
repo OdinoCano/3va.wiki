@@ -68,9 +68,14 @@ Two commands help derive the minimum permission set for a script:
 ```bash
 3va permissions suggest          # static analysis of source files → suggested flags
 3va permissions learn app.ts     # run with all permissions, report which were used
+3va permissions learn app.ts --write   # …and merge them into package.json (root "." scope)
 ```
 
-`3va permissions learn <script>` runs the script with everything allowed and prints the exact flags it used — the quickest way to find the minimum set. `3va permissions suggest` only reads the source and produces broad `"."` scopes.
+`3va permissions learn <script>` runs the script with everything allowed and prints the exact flags it used — the quickest way to find the minimum set. `--write` merges them into `package.json`, keeping existing grants and per-package scopes.
+
+When a run is refused something, `3va run` prints a summary on exit with the flag that would allow each item (`--trace-denials` prints them as they happen). Environment-variable reads by name are included (`read environment variable PORT`); enumerating `process.env` isn't.
+
+`--allow-net` accepts `host:port` for `fetch` (`api.example.com:443` allows only that port). Raw TCP clients (`net`, database drivers) still match on the bare host. `3va permissions suggest` only reads the source and produces broad `"."` scopes.
 
 Neither writes into `package.json` yet — that's planned, manual editing is required today. See [[Roadmap]].
 
