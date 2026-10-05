@@ -16,7 +16,7 @@ How to move an existing Node.js, Yarn, pnpm, Bun or Deno project to 3va. We test
 | Bun | ⚠️ Partial | `bun.lock` converts. `Bun.*` APIs and top-level `await` need rewriting |
 | Deno | ⚠️ Manual | Needs a `package.json`. `deno.json`, `npm:`/`jsr:`/`https:` specifiers and `Deno.*` aren't supported |
 | Express 4 / 5 | ✅ Works | Bind to `127.0.0.1` explicitly, and grant the env vars you read |
-| Databases | ⚠️ Mixed | ioredis and `node:sqlite` work. Postgres works only with md5/trust auth, and `pg.Pool` hangs. mysql2 fails |
+| Databases | ⚠️ Mixed | ioredis and `node:sqlite` work. Postgres works with `pg.Client`, including SCRAM-SHA-256 auth since 2.12 (`pg.Pool` is not retested yet). mysql2 fails |
 | Vite | ❌ Not yet | Installs now, native binaries included. The Vite CLI doesn't run, and `3va dev` can't load CommonJS packages like React |
 | Next.js | ❌ Not yet | Installs with SWC. `next build` fails (`fs.promises.opendir` missing) |
 | React Native / Expo | ⚠️ Logic only | Metro doesn't start. Shared TS logic and its tests work |
