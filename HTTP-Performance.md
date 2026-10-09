@@ -72,7 +72,20 @@ The token bucket consumes against the effective rate, so a high-baseline IP gets
 
 ## Request smuggling guard
 
-The request parser supports `Transfer-Encoding: chunked` and rejects any request carrying both `Content-Length` and `Transfer-Encoding` with `400`.
+The request parser supports `Transfer-Encoding: chunked` and refuses to guess when the framing is ambiguous. It answers with an error instead of forwarding the request:
+
+| Request | Response |
+|---------|----------|
+| Both `Content-Length` and `Transfer-Encoding` | `400` |
+| A malformed chunk size | `400` |
+| An unsupported transfer coding | `501` |
+| `Content-Length` that is not a number † | `400` |
+| Two `Content-Length` headers that disagree † | `400` |
+| `Content-Length` above the body limit † | `413` (the body is never truncated) |
+| Two `Transfer-Encoding` headers that disagree † | `400` |
+| Whitespace before the `:` of a header, or an obsolete folded header line † | `400` |
+
+† Added after 2.12.0 (on `main`). Version 2.12.0 already rejected the first three.
 
 ---
 

@@ -29,6 +29,9 @@ cd 3va/examples/01-hello-world
 | 11 | React Native | Run and test the shared TS logic of an RN app | `3va test` |
 | 12 | Expo | Expo helpers and tooling scripts | `3va run src/index.ts --allow-read=./src` |
 | 13 | Tauri | 3va as the frontend toolchain of a Tauri app | `3va dev` / `3va bundle` / `3va test` |
+| 14 † | Native addon | A real `.node` addon (bcrypt) through Node-API and `--allow-ffi` | `3va run app.js --allow-ffi ...` |
+
+† Example 14 needs a build newer than 2.12.0 (on `main`): on 2.12.0 the asynchronous call never prints its result and addons that define classes can crash on load.
 
 ## Suggested order
 

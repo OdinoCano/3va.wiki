@@ -118,6 +118,6 @@ REPL with permission management. Inside the session: `.allow-read=PATH`, `.allow
 ## Other commands
 
 ```bash
-3va doctor          # environment health check
+3va doctor          # runtime self-checks (sandbox, V8, crypto); exits 1 if any fails
 3va --accessible    # EN 301 549 mode: no ANSI, no animations, screen-reader friendly
 ```

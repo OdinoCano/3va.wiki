@@ -92,7 +92,9 @@ Android arm64 builds are currently broken on `main` — see [[Roadmap]] for the 
 3va doctor
 ```
 
-`3va doctor` runs an environment health check and prints the resolved version.
+`3va doctor` prints the resolved version and runs offline self-checks of the runtime itself (the permission engine, V8, an empty-sandbox probe and a SHA-256 known-answer test). It does not scan your project or its dependencies: use `3va audit` for that.
+
+> **Unreleased:** the empty-sandbox probe, the SHA-256 test and the non-zero exit code on failure (11 checks in total) are on `main`, after 2.12.0. 2.12.0 runs 4 checks and always exits `0`.
 
 ---
 

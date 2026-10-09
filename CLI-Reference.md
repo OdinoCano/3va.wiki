@@ -427,11 +427,26 @@ HMR is **full-page reload** via Server-Sent Events (`/__hmr`), not granular per-
 
 ## `3va doctor`
 
-Run a system health check to verify the runtime environment and print the resolved version.
+Print the resolved version and run the runtime's own self-checks against the real permission engine and V8. Everything is offline and takes well under a second.
 
 ```bash
 3va doctor
 ```
+
+The 11 checks:
+
+| Check | What it proves |
+|-------|----------------|
+| Deny-by-default | A fresh permission state denies access |
+| Path containment | A grant is honored; `..` and symlink escapes out of it are denied |
+| Deny wins over grant | An explicit deny overrides a grant for the same capability |
+| V8 | The engine evaluates code |
+| Empty sandbox (6) | With no grants, a real engine denies file read, file write, network connect, process spawn, worker file load and `localStorage` file access, and nothing was written or spawned |
+| SHA-256 | Known-answer test |
+
+It exits `0` when every check passes and `1` when any fails, so it can gate a script.
+
+> **Unreleased:** the 11 checks and the failing exit code are on `main`, after 2.12.0. Version 2.12.0 runs the first 4 checks (deny-by-default, path containment, deny wins over grant, V8) and always exits `0`. It does **not** scan your project or its dependencies (use `3va audit`), check for updates or measure `unsafe`; a pass means this binary's sandbox behaves as designed on this machine, not that your application is safe.
 
 `--compat` lists the installed packages that ship install scripts (which 3va never runs unless the package is in `"3va".onlyBuiltDependencies`):
 
