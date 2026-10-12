@@ -67,8 +67,8 @@ Each layer can ship on its own, and each can be undone without touching the othe
 
 | Works | Doesn't work yet |
 |---|---|
-| CommonJS, ESM, `require("node:*")`, TS without config | Top-level `await` (returns the Promise) |
-| `http`, `fs`, `path`, `child_process`, hashes, HMAC | WebCrypto `importKey("raw")` for HMAC/PBKDF2; `pbkdf2Sync(...).toString("hex")` |
+| CommonJS, ESM, `require("node:*")`, TS without config | Top-level `await` returned the Promise on 2.9.0 (fixed in 2.12.1) |
+| `http`, `fs`, `path`, `child_process`, hashes, HMAC | WebCrypto `importKey("raw")` for HMAC/PBKDF2 and `pbkdf2Sync(...).toString("hex")` returned wrong results on 2.9.0; fixed in 2.12.1 |
 | `fetch`, `WebSocket`, web streams, `URLPattern`, `structuredClone` | `fs.promises.opendir`, `Module._nodeModulePaths` |
 | `node:sqlite` | `Deno.*`, `Bun.*`, `npm:`/`jsr:`/`https:` imports |
 

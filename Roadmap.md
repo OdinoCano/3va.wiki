@@ -61,7 +61,7 @@ Real in-handshake hybrid PQ-TLS (RFC 10024) covers one client code path, `tls.pq
 
 ## Node.js API compatibility
 
-Self-reported estimates, not measured against an exhaustive conformance suite — directional, not exact. Test262 conformance is 96.9% (see [[Comparison]]); the table below is the per-module picture.
+Self-reported estimates, not measured against an exhaustive conformance suite — directional, not exact. Test262 conformance is 96.9% as of the 2.12.0 CI run, ~97.5% on `main` after the 2.12.1 fixes (see [[Comparison]]); the table below is the per-module picture.
 
 | Module | Compatibility | Notes |
 |--------|---------------|-------|
@@ -72,11 +72,11 @@ Self-reported estimates, not measured against an exhaustive conformance suite �
 | `os` | 99% | `hostname`, `totalmem`, `freemem`, `uptime`, real `cpus()`, `networkInterfaces()` |
 | `zlib` | 98% | Async + sync + real Transform streams; real brotli (`brotli` crate) |
 | `http` | 99% | Complete |
-| `crypto` | 97% | Modern algorithms, `createSign/Verify`, `generateKeyPair`, `DiffieHellman`; missing ECDH `deriveBits`/`deriveKey` and classic `createECDH()` |
+| `crypto` | 97% | Modern algorithms, `createSign/Verify`, `generateKeyPair`, `DiffieHellman`; classic `createECDH()`; missing ECDH `subtle.deriveBits`/`deriveKey` |
 | `child_process` | 95% | Real `exec`/`spawn`/`execSync`/`spawnSync`; stdin piping |
 | `https` | 95% | Partial TLS |
 | `net` | 95% | Partial Unix sockets |
-| `util` | 95% | `util.types` with 30+ methods; missing `parseArgs`, `styleText` |
+| `util` | 95% | `util.types` with 30+ methods; `parseArgs` (short options fixed in 2.12.1) and `styleText` present |
 | `stream` | 92% | Streams2 with real backpressure (`highWaterMark`, `drain`) |
 
 Automatic polyfills: `fetch`, `AbortController`, `TextEncoder`, `Performance`. Some `crypto` algorithms require an explicit permission flag.

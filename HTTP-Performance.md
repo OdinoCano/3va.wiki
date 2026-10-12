@@ -85,7 +85,7 @@ The request parser supports `Transfer-Encoding: chunked` and refuses to guess wh
 | Two `Transfer-Encoding` headers that disagree † | `400` |
 | Whitespace before the `:` of a header, or an obsolete folded header line † | `400` |
 
-† Added after 2.12.0 (on `main`). Version 2.12.0 already rejected the first three.
+† Added in 2.12.1. Version 2.12.0 already rejected the first three.
 
 ---
 

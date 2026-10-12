@@ -25,7 +25,7 @@ Two ledgers. The **feature matrix** below is stable, hand-maintained — feature
 | CDP Debugger (`--inspect`) | ✓ | ✗ | ✓ |
 | NAPI native addons | ✓ | ✓ | ✓ |
 | WebAssembly (WASI) | partial | ✓ | ✓ |
-| Post-quantum TLS (hybrid, RFC 10024) | ✗ | ✗ | ✓ client-only |
+| Post-quantum TLS (hybrid, RFC 10024) | ✗ | ✗ | ✓ client (`tls.pqConnect`) and `https.createServer` |
 | Node.js API compat (fs/http/stream/…) | ✓ (is Node) | high, self-reported | ~97%⁴, self-reported |
 | Platforms | Linux/macOS/Windows/Android | Linux/macOS/Windows | Linux/macOS/Windows⁵ |
 | License | MIT | MIT | MIT |
