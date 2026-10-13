@@ -110,7 +110,7 @@ Use `console.profile` / `console.profileEnd` to annotate regions in your script.
 const { connId, pqSharedSecret } = await __pqTlsConnect('example.com', 443);
 ```
 
-`__pqTlsConnect` is a global injected by the runtime. Requires `--allow-net=<host>`. Returns a hybrid shared secret derived via ML-KEM-768. See [[Roadmap]] for scope (client-only, `tls.pqConnect()`).
+`tls.pqConnect(port, host[, options])` (needs `--allow-net=<host>`) performs a real in-handshake hybrid `X25519MLKEM768` key exchange inside TLS 1.3 (RFC 10024); check `socket.pqNegotiated` / `socket.negotiatedGroup` to see whether the server agreed. `https.createServer()` offers the same group to clients since 2.12. See [[Roadmap]].
 
 ---
 
@@ -446,7 +446,7 @@ The 11 checks:
 
 It exits `0` when every check passes and `1` when any fails, so it can gate a script.
 
-> **Unreleased:** the 11 checks and the failing exit code are on `main`, after 2.12.0. Version 2.12.0 runs the first 4 checks (deny-by-default, path containment, deny wins over grant, V8) and always exits `0`. It does **not** scan your project or its dependencies (use `3va audit`), check for updates or measure `unsafe`; a pass means this binary's sandbox behaves as designed on this machine, not that your application is safe.
+> **Since 2.12.1:** the 11 checks and the failing exit code. Version 2.12.0 runs the first 4 checks (deny-by-default, path containment, deny wins over grant, V8) and always exits `0`. It does **not** scan your project or its dependencies (use `3va audit`), check for updates or measure `unsafe`; a pass means this binary's sandbox behaves as designed on this machine, not that your application is safe.
 
 `--compat` lists the installed packages that ship install scripts (which 3va never runs unless the package is in `"3va".onlyBuiltDependencies`):
 

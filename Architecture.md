@@ -36,7 +36,7 @@ Built with post-quantum primitives:
 - **HKDF** — Key derivation
 - **Lamport signatures** — One-time signatures
 
-The `__pqTlsConnect` global in the JS runtime establishes a classical TLS connection with an additional ML-KEM-768 key exchange on top, producing a hybrid shared secret. See [[Roadmap]] for the current scope (client-only).
+`tls.pqConnect(port, host[, options])` (needs `--allow-net=<host>`) performs a real in-handshake hybrid `X25519MLKEM768` key exchange inside TLS 1.3 (RFC 10024); check `socket.pqNegotiated` / `socket.negotiatedGroup` to see whether the server agreed. `https.createServer()` offers the same group to clients since 2.12. See [[Roadmap]].
 
 ## Bundler (`vvva_bundler`)
 

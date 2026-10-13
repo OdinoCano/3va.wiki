@@ -45,7 +45,7 @@ The `vvva_crypto` crate uses NIST-standardized post-quantum primitives:
 - **ML-KEM-768** for key encapsulation
 - **ML-DSA** for digital signatures
 
-The `__pqTlsConnect` runtime global establishes hybrid classical + post-quantum TLS connections (client-only — see [[Roadmap]] for scope).
+`tls.pqConnect(port, host[, options])` (needs `--allow-net=<host>`) performs a real in-handshake hybrid `X25519MLKEM768` key exchange inside TLS 1.3 (RFC 10024); check `socket.pqNegotiated` / `socket.negotiatedGroup` to see whether the server agreed. `https.createServer()` offers the same group to clients since 2.12. See [[Roadmap]].
 
 ### 4. Host-key verification (SSH)
 
